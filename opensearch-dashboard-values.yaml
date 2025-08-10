@@ -1,0 +1,22 @@
+# values-osd.yaml
+image:
+  repository: opensearchproject/opensearch-dashboards
+  tag: "2.19.2"
+  pullPolicy: IfNotPresent
+
+fullnameOverride: osd-opensearch-dashboards
+
+service:
+  type: ClusterIP
+  port: 5601
+
+opensearchHosts: "http://opensearch-cluster-master.logging.svc.cluster.local:9200"
+
+opensearchDashboardsConfig:
+  opensearch_dashboards.yml: |
+    server.host: "0.0.0.0"
+    opensearch.ssl.verificationMode: "none"
+    plugins.security.enabled: false
+    # fix the deprecation warning by using the new key if you keep it:
+    opensearch.requestHeadersAllowlist: [ authorization ]
+

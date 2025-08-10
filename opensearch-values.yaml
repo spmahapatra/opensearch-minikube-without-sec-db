@@ -1,0 +1,40 @@
+# values-opensearch.yaml
+image:
+  repository: opensearchproject/opensearch
+  tag: "2.19.2"
+
+singleNode: true   # chart sets discovery.type=single-node under the hood
+# (see chart template) 
+# https://github.com/opensearch-project/helm-charts/.../statefulset.yaml
+# ^ reference for singleNode behavior
+# resources kept small for Minikube
+resources:
+  requests:
+    cpu: "200m"
+    memory: "1Gi"
+  limits:
+    cpu: "1"
+    memory: "2Gi"
+
+persistence:
+  enabled: true
+  size: 10Gi
+
+service:
+  type: ClusterIP
+  ports:
+    restAPI: 9200
+    transport: 9300
+
+config:
+  opensearch.yml: |
+    cluster.name: opensearch-minikube
+    network.host: 0.0.0.0
+    plugins.security.disabled: true
+    bootstrap.memory_lock: false
+
+# Prevents the demo security config from fighting your config
+extraEnvs:
+  - name: DISABLE_INSTALL_DEMO_CONFIG
+    value: "true"
+

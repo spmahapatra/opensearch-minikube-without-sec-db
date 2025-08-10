@@ -1,0 +1,73 @@
+# --- Image ---
+image: "logstash-oss-opensearch"
+imageTag: "8.17.2"
+imagePullPolicy: IfNotPresent
+
+# --- Service (expose API 9600 + Beats 5044) ---
+service:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 9600
+      targetPort: 9600
+    - name: beats
+      port: 5044
+      targetPort: 5044
+
+# --- Probes (explicit 9600) ---
+readinessProbe:
+  httpGet:
+    path: /
+    port: 9600
+  initialDelaySeconds: 20
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+livenessProbe:
+  httpGet:
+    path: /
+    port: 9600
+  initialDelaySeconds: 300
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+# --- JVM heap ---
+logstashJavaOpts: "-Xms512m -Xmx512m"
+
+# --- Logstash runtime config ---
+logstashConfig:
+  logstash.yml: |
+    http.host: "0.0.0.0"        # <-- IMPORTANT (was 127.0.0.1)
+    http.port: 9600
+    pipeline.workers: 1
+    pipeline.batch.size: 50
+    pipeline.buffer.type: direct
+
+# --- Only your pipeline ---
+pipelinesYaml: |
+  - pipeline.id: main
+    path.config: "/usr/share/logstash/pipeline/beats-to-opensearch.conf"
+
+logstashPipeline:
+  logstash.conf: ""  # shadow any default
+  beats-to-opensearch.conf: |
+    input { beats { port => 5044 } }
+    filter { }
+    output {
+      opensearch {
+        hosts => ["http://opensearch-cluster-master.logging.svc.cluster.local:9200"]
+        index => "k8s-logs-%{+YYYY.MM.dd}"
+      }
+    }
+
+# --- Resources ---
+resources:
+  requests:
+    cpu: "100m"
+    memory: "768Mi"
+  limits:
+    cpu: "500m"
+    memory: "1Gi"
+

@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: log-generator
+  namespace: logging
+  labels:
+    app: log-generator
+spec:
+  containers:
+    - name: logger
+      image: busybox:1.36
+      command: ["/bin/sh","-c"]
+      args:
+        - >
+          i=0;
+          while true; do
+            echo "$(date) INFO: test log line $i";
+            echo "$(date) ERROR: something went wrong $i" 1>&2;
+            i=$((i+1));
+            sleep 1;
+          done
+
